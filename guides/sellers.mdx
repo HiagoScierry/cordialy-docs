@@ -63,6 +63,10 @@ const seller = await fetch('https://api.cordialy.ai/integrations/v1/sellers', {
 ```
 </CodeGroup>
 
+<Note>
+  Cada plano tem um limite de colaboradores ativos. Se a loja já estiver no teto, a criação retorna `400` com uma mensagem indicando o limite atual — faça upgrade de plano ou desative um colaborador existente antes de criar outro.
+</Note>
+
 ## Atribuir lead a um colaborador
 
 Use o `seller_id` retornado ao atualizar um lead:

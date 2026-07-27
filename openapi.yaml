@@ -838,7 +838,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Seller'
         '400':
-          description: Dados inválidos
+          description: Dados inválidos, ou loja já atingiu o limite de colaboradores do plano
 
   /sellers/{sellerId}:
     get:
