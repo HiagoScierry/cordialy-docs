@@ -21,6 +21,31 @@ components:
       name: X-API-Key
       description: Chave de API gerada na plataforma em Integrações → API Keys
 
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: >-
+        Chave opcional para evitar duplicação em retries de rede. Se a mesma chave for
+        reenviada para o mesmo endpoint dentro de 24h, a resposta original é retornada
+        (sem repetir o efeito colateral), com o header `Idempotent-Replay: true`.
+      schema:
+        type: string
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        default: 50
+        maximum: 200
+
   schemas:
     Lead:
       type: object
@@ -310,6 +335,40 @@ components:
           type: boolean
           description: Se o colaborador está ativo e pode receber atribuições
 
+    Appointment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        store_id:
+          type: string
+          format: uuid
+        lead_id:
+          type: string
+          format: uuid
+          nullable: true
+        title:
+          type: string
+          description: Título/assunto do agendamento
+        scheduled_at:
+          type: string
+          format: date-time
+        duration_minutes:
+          type: integer
+        status:
+          type: string
+          enum: [scheduled, done, cancelled, no_show]
+        notes:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
     Erro:
       type: object
       properties:
@@ -381,6 +440,8 @@ paths:
       summary: Criar lead
       description: Cria um novo lead. Se já existir um lead com o mesmo telefone, retorna o existente sem duplicar.
       tags: [Leads]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -568,15 +629,27 @@ paths:
       summary: Listar agentes
       description: Retorna todos os agentes ativos da loja com seus grupos de condições de ativação.
       tags: [Agentes]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: Lista de agentes
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Agent'
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Agent'
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  limit:
+                    type: integer
 
   /agents/{agentId}:
     get:
@@ -607,15 +680,27 @@ paths:
       summary: Listar configurações
       description: Retorna todas as regras de follow-up configuradas para a loja.
       tags: [Follow-up]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: Lista de configurações
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/FollowupConfig'
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FollowupConfig'
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  limit:
+                    type: integer
 
   /followups/scheduled:
     get:
@@ -630,21 +715,34 @@ paths:
           schema:
             type: string
             format: uuid
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: Lista de follow-ups
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ScheduledFollowup'
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ScheduledFollowup'
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  limit:
+                    type: integer
 
     post:
       operationId: scheduleFollowup
       summary: Agendar follow-up
       description: Agenda um follow-up manualmente para um lead com base em uma configuração existente.
       tags: [Follow-up]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -716,15 +814,27 @@ paths:
       summary: Listar documentos
       description: Retorna a base de conhecimento da loja usada pelo agente de IA (RAG).
       tags: [Base de conhecimento]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: Lista de documentos
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Document'
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Document'
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  limit:
+                    type: integer
 
   /knowledge/documents/{documentId}:
     get:
@@ -800,21 +910,35 @@ paths:
       summary: Listar colaboradores
       description: Retorna todos os colaboradores da loja.
       tags: [Colaboradores]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: Lista de colaboradores
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Seller'
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Seller'
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  limit:
+                    type: integer
 
     post:
       operationId: createSeller
       summary: Criar colaborador
-      description: Cria um novo colaborador na loja.
+      description: Cria um novo colaborador na loja. Requer tier `growth` ou superior.
       tags: [Colaboradores]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -936,3 +1060,200 @@ paths:
       responses:
         '200':
           description: Dados da loja
+
+  # ── Appointments ───────────────────────────────────────────────────────────
+
+  /appointments:
+    get:
+      operationId: listAppointments
+      summary: Listar agendamentos
+      description: Retorna os agendamentos da loja, com filtros e paginação.
+      tags: [Agendamentos]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [scheduled, done, cancelled, no_show]
+        - name: lead_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          description: Retorna agendamentos a partir desta data (ISO 8601)
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: Retorna agendamentos até esta data (ISO 8601)
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Lista de agendamentos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Appointment'
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  limit:
+                    type: integer
+
+    post:
+      operationId: createAppointment
+      summary: Criar agendamento
+      description: >-
+        Cria um agendamento. Se a loja tiver Google Calendar/Outlook conectado (Nylas), o
+        evento é sincronizado automaticamente. Requer tier `starter` ou superior.
+      tags: [Agendamentos]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, scheduled_at]
+              properties:
+                title:
+                  type: string
+                  example: "Consulta com João Silva"
+                scheduled_at:
+                  type: string
+                  format: date-time
+                duration_minutes:
+                  type: integer
+                  default: 60
+                notes:
+                  type: string
+                  nullable: true
+                lead_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Vincula o agendamento a um lead existente da loja
+      responses:
+        '201':
+          description: Agendamento criado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '400':
+          description: Dados inválidos
+        '404':
+          description: Lead não encontrado
+
+  /appointments/{appointmentId}:
+    get:
+      operationId: getAppointment
+      summary: Buscar agendamento
+      description: Retorna os dados de um agendamento pelo ID.
+      tags: [Agendamentos]
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Agendamento encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '404':
+          description: Agendamento não encontrado
+
+    patch:
+      operationId: updateAppointment
+      summary: Atualizar agendamento
+      description: >-
+        Atualiza título, data/hora, duração, notas, status ou lead vinculado. Reagendar ou
+        cancelar aqui também sincroniza com o calendário externo conectado, se houver.
+      tags: [Agendamentos]
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                scheduled_at:
+                  type: string
+                  format: date-time
+                duration_minutes:
+                  type: integer
+                notes:
+                  type: string
+                  nullable: true
+                status:
+                  type: string
+                  enum: [scheduled, done, cancelled, no_show]
+                lead_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+      responses:
+        '200':
+          description: Agendamento atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '404':
+          description: Agendamento ou lead não encontrado
+
+    delete:
+      operationId: deleteAppointment
+      summary: Remover agendamento
+      description: Remove permanentemente um agendamento e o evento correspondente no calendário externo conectado, se houver.
+      tags: [Agendamentos]
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Agendamento removido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                  id:
+                    type: string
+                    format: uuid
+        '404':
+          description: Agendamento não encontrado
