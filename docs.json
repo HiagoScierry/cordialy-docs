@@ -51,6 +51,7 @@
               "guides/followups",
               "guides/agents",
               "guides/sellers",
+              "guides/appointments",
               "guides/webhooks"
             ]
           },
@@ -139,6 +140,16 @@
               "api-reference/sellers/get",
               "api-reference/sellers/update",
               "api-reference/sellers/delete"
+            ]
+          },
+          {
+            "group": "Agendamentos",
+            "pages": [
+              "api-reference/appointments/list",
+              "api-reference/appointments/create",
+              "api-reference/appointments/get",
+              "api-reference/appointments/update",
+              "api-reference/appointments/delete"
             ]
           },
           {
